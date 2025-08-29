@@ -9,7 +9,7 @@ sentencepiece==0.1.99
 sacremoses==0.0.53
 
 # UI Framework
-gradio==4.8.0
+gradio==4.44.1
 
 # Speech Recognition & TTS
 speechrecognition==3.10.0
