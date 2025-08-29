@@ -248,15 +248,53 @@ translator = VoiceTranslator()
 
 # Create Gradio Interfaces
 def create_voice_interface():
-    """Create voice translation interface"""
+    """Create voice translation interface with enhanced microphone handling"""
+    
+    def enhanced_voice_pipeline(audio_file, direction):
+        """Voice pipeline with enhanced error handling and logging"""
+        
+        # Detailed logging for debugging
+        logger.info(f"=== VOICE TRANSLATION DEBUG ===")
+        logger.info(f"Audio file received: {audio_file}")
+        logger.info(f"Direction: {direction}")
+        
+        if audio_file is None:
+            logger.warning("No audio file received")
+            return "❌ No audio recorded. Please:\n1. Click the microphone button\n2. Allow microphone access in your browser\n3. Speak clearly for 2-5 seconds\n4. Click stop", "❌ Please try recording again", None
+        
+        # Check file existence and size
+        try:
+            if not os.path.exists(audio_file):
+                logger.error(f"Audio file does not exist: {audio_file}")
+                return "❌ Recording failed - file not found. Please try again.", "❌ Recording error", None
+                
+            file_size = os.path.getsize(audio_file)
+            logger.info(f"Audio file size: {file_size} bytes")
+            
+            if file_size < 1000:  # Less than 1KB
+                logger.warning(f"Audio file too small: {file_size} bytes")
+                return "❌ Recording too short or empty. Please:\n1. Speak for at least 2 seconds\n2. Ensure microphone is working\n3. Check browser permissions", "❌ Please record longer", None
+                
+        except Exception as e:
+            logger.error(f"Error checking audio file: {e}")
+            return f"❌ File access error: {e}", "❌ Please try again", None
+        
+        # Process with original pipeline
+        return translator.voice_translate_pipeline(audio_file, direction)
+    
     return gr.Interface(
-        fn=translator.voice_translate_pipeline,
+        fn=enhanced_voice_pipeline,
         inputs=[
             gr.Audio(
                 sources=["microphone"],
                 type="filepath",
-                label="🎤 Record Your Voice",
-                format="wav"
+                label="🎤 Record Your Voice (Click & Speak Clearly)",
+                format="wav",
+                show_download_button=False,
+                show_share_button=False,
+                interactive=True,
+                max_length=30,
+                min_length=1
             ),
             gr.Radio(
                 choices=["Hindi to English", "English to Hindi"],
@@ -265,13 +303,38 @@ def create_voice_interface():
             )
         ],
         outputs=[
-            gr.Textbox(label="📝 What You Said", lines=3, show_copy_button=True),
-            gr.Textbox(label="🔄 Translation", lines=3, show_copy_button=True),
-            gr.Audio(label="🔊 Listen to Translation")
+            gr.Textbox(
+                label="📝 What You Said", 
+                lines=3, 
+                show_copy_button=True,
+                placeholder="Your speech will appear here..."
+            ),
+            gr.Textbox(
+                label="🔄 Translation", 
+                lines=3, 
+                show_copy_button=True,
+                placeholder="Translation will appear here..."
+            ),
+            gr.Audio(
+                label="🔊 Listen to Translation",
+                autoplay=False
+            )
         ],
         title="🎤 Voice Translator",
-        description="Speak in Hindi or English, and get instant voice translation!",
-        article="💡 **Tips:** Speak clearly and ensure good audio quality for best results.",
+        description="""
+        **Instructions for Voice Recording:**
+        1. 🎤 Click the microphone button below
+        2. 🔒 Allow microphone access when prompted by browser
+        3. 🗣️ Speak clearly for 2-5 seconds
+        4. ⏹️ Click stop recording
+        5. 🔄 Wait for translation
+        
+        **Troubleshooting:**
+        - Ensure microphone permissions are enabled
+        - Use Chrome/Firefox for best compatibility
+        - Speak in a quiet environment
+        """,
+        article="💡 **Tips:** Speak clearly, use good microphone, and ensure stable internet connection.",
         allow_flagging="never"
     )
 
@@ -319,7 +382,7 @@ def create_main_app():
     voice_interface = create_voice_interface()
     text_interface = create_text_interface()
     
-    # Create tabbed interface
+    # Create tabbed interface with custom CSS and JS for microphone fixes
     demo = gr.TabbedInterface(
         [voice_interface, text_interface],
         ["🎤 Voice Translation", "📝 Text Translation"],
@@ -332,6 +395,31 @@ def create_main_app():
         .tab-nav button {
             font-size: 16px !important;
             font-weight: bold !important;
+        }
+        /* Fix for microphone button */
+        .audio-container button {
+            min-height: 40px !important;
+        }
+        /* Ensure microphone permissions message */
+        .microphone-container {
+            position: relative;
+        }
+        """,
+        js="""
+        function() {
+            // Request microphone permissions on load
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(function(stream) {
+                        console.log('Microphone access granted');
+                        // Stop the stream immediately as we just wanted permission
+                        stream.getTracks().forEach(track => track.stop());
+                    })
+                    .catch(function(err) {
+                        console.error('Microphone access denied:', err);
+                        alert('Please allow microphone access for voice recording to work');
+                    });
+            }
         }
         """
     )
