@@ -4,3 +4,6 @@ portaudio19-dev
 python3-pyaudio
 alsa-utils
 pulseaudio
+libasound2-dev
+libportaudio2
+libportaudiocpp0
