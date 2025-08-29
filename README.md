@@ -4,19 +4,19 @@ emoji: 🌐
 colorFrom: blue
 colorTo: purple
 sdk: gradio
-sdk_version: 4.8.0
+sdk_version: 5.44.1
 app_file: app.py
 pinned: false
 license: apache-2.0
 tags:
-  - translation
-  - speech
-  - hindi
-  - english
-  - voice
-  - gradio
-  - transformers
-  - marianmt
+- translation
+- speech
+- hindi
+- english
+- voice
+- gradio
+- transformers
+- marianmt
 ---
 
 # 🌐 Hindi-English Voice Translator
